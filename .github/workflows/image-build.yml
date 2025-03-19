@@ -37,7 +37,6 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-          logout: false
       - name: Extract Docker metadata
         id: metadata
         uses: docker/metadata-action@v5
