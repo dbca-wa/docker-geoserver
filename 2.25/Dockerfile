@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM kartoza/geoserver:2.25.2 AS builder_base
+FROM kartoza/geoserver:2.25.4 AS builder_base
 LABEL org.opencontainers.image.authors="asi@dbca.wa.gov.au>"
 LABEL org.opencontainers.image.source="https://github.com/dbca-wa/docker-geoserver"
 
