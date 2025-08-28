@@ -1,0 +1,111 @@
+Preparation
+1. Stop borgslave if have and change geoclustadmin ingress service to stop change geocluster data, but keep providing service
+2. upgrade geoserverhealthcheck to 2.1
+3. Manually change the geoserver healthcheck workload to check geoserver data consistency.
+4. Change the master password of target geocluster to default passwrodl 'geoserver'
+
+Populate the catalog database(target geocluster is still online, but can't manage it through admin server)
+1. Deploy a standalone geoserver with version 2.27, 
+  a. Create a volume 'catalog' and mount subfoler /geoserver-data to /geoserver/newdata, /geoserver-tempdata to /geoserver/data
+  b. Put the geoserver data dir '/geoserver/data' on workload's file system.
+  c. Use a slave domain(slave3) of the target geocluster as the admin url.
+  d. Mount the catalog volume of target geoserver cluster to '/geoserve/existingdata' in readonly mode
+  e. Mount the gisdata volume of target geoserver cluster to '/geoserve/data/data' in readonly mode
+2. Copy the geoserver's data from /geoserver/existingdata/geoserver-data/* to /geoserver/newdata and manually delete the file 'config_data_volume' from /geoserver/newdata
+3. Change the standalone geoserver's values file to mount volume 'catalog' subfolder /geoserver-data to /geoserver/data and /geoserver-tempdata to /geoserver/tempdata 
+4. Redeploy the standalone geoserver
+5. check whether it has the same layers as target geocluster
+6. Enable jdbcconfig extension
+  a. create the database for geoserver catalog
+    A. create user 'test' with password
+    B. grant 'test' to postgres
+    C. create database 'test' with owner
+    D. revoke test from postgres
+    E. connect to database 'test' with user postgres
+    F. grant create,usage on schema public to 'test'
+  b. Change testing geoserver values yaml file to enable jdbcconfig extension
+    A. Config the catalog database
+    B. Add extention 'jdbcconfig-plugin'
+9. Redeploy testing geoserver with helm
+10. Fix some issues if required.
+11  Redeploy testing geoserver and check whethter it works.
+
+Upgrade geoserver to 2.27 without jdbcconfig and clustering support 
+1. Back up the reports. 
+    a. mkdir /geoserver/data/reports
+    b. cp -rf /geoserver/reports/* /geoserver/data/reports
+2. Create new storageclsss in kubernete cluster 'azurefile-csi-uid9999-retain' in uat and 'azurefile-csi-uid9999-retain-zrs' in prod
+3. Backup the target geocluster's values.yaml
+4. Modify the target geocluster's vlaues.yaml
+  a. Remount sub folder 'geoserver-data' of the existing volume 'config-data' to /geoserver/catalog 
+  b. Add a new volume 'catalog' with new storageclass 'azurefile-csi-uid9999-retain' and mount it as geoserver/data
+  c. Add a new volume 'spatialdata' with new storageclass 'azurefile-csi-uid9999-retain' and mount it to /geoserver/spatialdata, if spatial data volume exists
+  d. Changge the storageclass of the volume 'data' of geocluster admin server to 'azurefile-csi-uid9999-retain' if exists
+  e. Change the userid ang groupid of geoserver from 1000 to 9999
+  f. Change the userid ang groupid of geoserverhealthcheck from 1000 to 9999
+  g. Change geoserver's image to 2.27.latest in uat and 2.27 in prod
+  i. Change geoserver healthcheck's image to 2.1
+  j. Change the storage class of the healthcheck to azurefile-csi-uid9999-retain
+4. Delete the some existing objects from kubernete for migrating
+  a. Delete deployment of the target geocluster if have
+  b. Delete statefulset of the target geocluster
+  c. Delete storage claim '*-geoclusteradmin-data' and its PersistentVoumes of the target geocluster admin server if admin sever is a deployment
+  d. Delete storage clain from geoserver healthcheck if have
+  e. Delete related service and ingresses
+5. Deploy the target geocluster with helm
+6. copy reports and catalog data
+  a. move the reports from /geoserver/data/reports to /geoserver/reports
+  b. copy geoserver catalog from /geoserver/data to /geoserver/newdata/geoserver-data
+  c. copy geoserver spatial data from /geoserver/data/data to /geoserver/spatialdata
+7.Change target geocluster's values yaml file redeploy with helm
+  a. mount the volume 'spatialdata' to /geoserver/data/data 
+  b. Remove the volume 'config-data'
+  c. Remove the volume 'gisdata'
+8. Check whether all layers are exists and working
+
+Enable jdbcconfig and clustring support
+1. Modify the target geocluster's values yaml file
+  a. Add jdbcconfig and hazelcast extenions
+2. Redeploy target geocluster
+3. Check whether all layers are working.
+
+Enable admin service
+1. Modify the target geocluster's values yaml file
+   a. Change the admin domain of geocluster to orignal value
+2. Redeploy with helm
+3. Check whether clustering feature is working
+  a. Create a workspace via admin domain and check whether the workspace was created in slave server too.
+  b. delete the workspace via admin domain and check whether the workspace was deleted from slave server.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+6. Check whether the target geocluster has the same layer as the testing geoserver
+7. Copy the data from /geoserver/data to /geoserver/newdata exclude the folders 'gwc', 'logs/logging', 'cluster' ,'monitoring' and 'www/server'
+8. Modify the target geocluster's vlaues.yaml again
+   a. Mound the new volume 'catalog' to /geoserver/data
+   b. Remove the old config data volume 'config-data'
+9. Redeploy target geocluster with helm
+10.Check whether the target geocluster has the same layer as the testing geoserver
+11. Modify the target geocluster's vlaues.yaml again
+  a. Change the domain of the admin geoserver to any other domain to the original domain to enable the admin service
+12. Deploy the target geocluster with helm
+13. Check whether the target geocluster has the same layer as the testing geoserver
+14. Enable borgslave if have
+15. Clean the resources added during the migration
+  a. delete testing geoserver
+  b. delete released volumes.
+
